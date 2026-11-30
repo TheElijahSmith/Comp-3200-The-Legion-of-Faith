@@ -17,6 +17,7 @@ class Linear(Layer):
         super().__init__()
         # Store whether this layer uses a bias term
         self.use_bias = bias
+        self.bias = None
 
         # Initialize the weight matrix of shape (n_inputs, n_outputs)
         W = np.random.randn(n_inputs, n_outputs) * np.sqrt(2.0 / n_inputs)
