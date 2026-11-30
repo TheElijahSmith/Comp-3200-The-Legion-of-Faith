@@ -39,7 +39,7 @@ meaning of the words.
 
 Tests to prove that our functions work.
 
-### Part 7 - Elijah
+### Part 7 - ?
 
 An explanation of what happens when you set the forget gate value to 1, and why just accumulating cell state value
 does not work.
