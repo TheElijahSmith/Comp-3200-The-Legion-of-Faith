@@ -1,4 +1,4 @@
-
+import os
 import numpy as np
 
 from tensor import Tensor
@@ -20,7 +20,8 @@ epochs = 1
 
 
 # Read the training text
-with open("data/qa_oldtongue.txt", "r", encoding="utf-8") as file:
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "qa_oldtongue.txt")
+with open(root, "r", encoding="utf-8") as file:
     text = file.read()
 
 # Build the vocabulary
@@ -49,23 +50,11 @@ sequence_length = inputs.shape[1]
 
 # Build the model
 embedding = Embedding(len(vocab), embed_size)
-
 lstm = LSTMCell(embed_size, hidden_size, len(vocab))
-
 loss_function = CrossEntropyLoss()
 
-parameters = [embedding.weight]
-
-for layer in [
-    lstm.xf, lstm.xi, lstm.xo, lstm.xc,
-    lstm.hf, lstm.hi, lstm.ho, lstm.hc,
-    lstm.w_ho
-]:
-    parameters.append(layer.weight)
-
-    if layer.bias is not None:
-        parameters.append(layer.bias)
-
+# Collect parameters cleanly using get_parameters()
+parameters = embedding.get_parameters() + lstm.get_parameters()
 optimizer = SGD(parameters, alpha)
 
 
@@ -92,13 +81,12 @@ for epoch in range(epochs):
 
         for position in range(start, end):
 
-            current_input = inputs[:, position]
-            current_target = targets[:, position]
+            # Wrap NumPy slices in Tensors
+            current_input = Tensor(inputs[:, position])
+            current_target = Tensor(targets[:, position])
 
             embedded = embedding.forward(current_input)
-
             prediction, hidden = lstm.forward(embedded, hidden)
-
             loss = loss_function.forward(prediction, current_target)
 
             if chunk_loss is None:
@@ -107,14 +95,10 @@ for epoch in range(epochs):
                 chunk_loss = chunk_loss + loss
 
             # Track the running loss
-            total_loss += float(loss.data)
+            total_loss += float(np.squeeze(loss.data))
             total_characters += 1
 
-        # Average the loss across this chunk
-        chunk_steps = end - start
-        chunk_loss = chunk_loss * (1.0 / chunk_steps)
-
-        # Backpropagate and update weights
+        # Backpropagate the summed chunk loss (do NOT divide by chunk_steps)
         chunk_loss.backward()
         optimizer.step()
 
@@ -140,6 +124,3 @@ for epoch in range(epochs):
         "Final perplexity:",
         round(np.exp(total_loss / total_characters), 2)
     )
-
-                             
-
