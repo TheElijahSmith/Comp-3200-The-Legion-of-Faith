@@ -39,7 +39,7 @@ meaning of the words.
 
 Tests to prove that our functions work.
 
-### Part 7
+### Part 7 - Kevin
 
 In the LSTM cell, "setting no gate upon remembrance" means forcing the forget gate (f) to 1 at every step. When f=1, the cell-state update c_t = f * c_(t-1) + i * g becomes pure accumulation: c_t = c_(t-1) + i * g, keeping 100% of the past memory forever. 
 As shown in Part 3, removing this gate causes the cell state to run away. With the forget gate active, the maximum cell norm stays bounded near 0.96 at step 50. With f=1, it climbs to 5.18 at step 50, 10 by step 200, and 34 by step 2000 without ceiling. Once c_t grows that large, the exposed hidden view h_t = o * tanh⁡(c_t) breaks down because tanh⁡(c_t) saturates at +1 or -1. The output gate can no longer read subtle changes in the memory, drowning new signals beneath old ones. 
