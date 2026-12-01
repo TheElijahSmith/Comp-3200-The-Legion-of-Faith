@@ -107,8 +107,8 @@ def test_exploding_gradients():
     expected = [5 ** step for step in range(1, 11)]
     assert np.array_equal(actual, expected)
 
-  gated = lstm_cell_state_horizon(forget_gate=True)
-  ungated = lstm_cell_state_horizon(forget_gate=False)
+    gated = lstm_cell_state_horizon(forget_gate=True)
+    ungated = lstm_cell_state_horizon(forget_gate=False)
 
     assert max(gated) < 2.0
     assert ungated[-1] > 4.0

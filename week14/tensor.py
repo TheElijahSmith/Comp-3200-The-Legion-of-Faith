@@ -226,7 +226,7 @@ class Tensor:
                 grad = np.zeros_like(self.creators[0].data)
                 indices_ = self.index_select_indices.data.flatten()
                 grad_ = self.grad.data.reshape(len(indices_), -1)
-               for i in range(len(indices_)):
+                for i in range(len(indices_)):
                    grad[indices_[i]] += grad_[i]
                 self.creators[0].backward(Tensor(grad), self)
 
