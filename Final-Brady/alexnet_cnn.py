@@ -215,7 +215,83 @@ def softmax_cross_entropy_backward(probabilities, labels):
     return d_output
 
 
+# CNN Parameters
 
+def initialize_parameters():
+    conv1_filters = (
+        np.random.rand(3, 3, 1, 8).astype(np.float32) * 0.1
+
+    )
+    conv1_biases = np.zeros(8, dtype=np.float32)
+    conv2_filters = (
+        np.random.rand(3, 3, 8, 16).astype(np.float32) * 0.1
+    )
+    conv2_biases = np.zeros(16, dtype=np.float32)
+
+    dense1_weights = (
+        np.random.rand(400, 64).astype(np.float32) * 0.05
+    )
+    dense1_biases = np.zeros(64, dtype=np.float32)
+
+    dense2_weights = (
+        np.random.rand(64, 10).astype(np.float32) * 0.05
+    )
+    dense2_biases = np.zeros(10, dtype=np.float32)
+
+    return (
+        conv1_filters, conv1_biases,
+        conv2_filters, conv2_biases,
+        dense1_weights, dense1_biases,
+        dense2_weights, dense2_biases
+    )
+
+# Code to complete the CNN forward pass
+
+def cnn_forward(images, parameters):
+    (
+        conv1_filters, conv1_biases,
+        conv2_filters, conv2_biases,
+        dense1_weights, dense1_biases,
+        dense2_weights, dense2_biases
+    ) = parameters
+
+    conv1_output = conv_forward(
+        images, conv1_filters, conv1_biases
+    )
+    relu1_output = relu_forward(conv1_output)
+    pool1_output, pool1_indices = maxpool_forward(relu1_output)
+
+    conv2_output = conv_forward(
+        pool1_output, conv2_filters, conv2_biases
+    )
+    relu2_output = relu_forward(conv2_output)
+    pool2_output, pool2_indices = maxpool_forward(relu2_output)
+    flattened, original_shape = flatten_forward(pool2_output)
+
+    dense1_output = dense_forward(
+        flattened, dense1_weights, dense1_biases
+
+    )
+    dense1_relu = relu_forward(dense1_output)
+
+    logits = dense_forward(
+        dense1_relu, dense2_weights, dense2_biases
+    )
+    probabilities = softmax(logits)
+
+    cache = (
+        images,
+        conv1_output, relu1_output, pool1_indices,
+        pool1_output,
+        conv2_output, relu2_output, pool2_indices,
+        pool2_output, original_shape, flattened,
+        dense1_output, dense1_relu, logits
+    )
+
+    return probabilities, cache
+
+
+    
 
 
 
@@ -435,3 +511,28 @@ print("Loss:", sample_loss)
 print("Gradient shape:", sample_gradient.shape)
 
 print("\nPart 5 tests completed!")
+
+
+# Testing the CNN forward pass
+
+parameters = initialize_parameters()
+sample_images = X_train[:2]
+predictions, cnn_cache = cnn_forward(
+    sample_images,
+    parameters
+)
+
+print("\nComplete CNN test:")
+print("Prediction shape:", predictions.shape)
+print("Predicted probabilities:")
+print(predictions)
+
+print("Probability sums:", np.sum(predictions, axis=1))
+
+# Find the predicted digits
+predicted_digits = np.argmax(predictions, axis=1)
+
+print("Predicted digits:", predicted_digits)
+print("Actual digits:", y_train[:2])
+
+print("\nPart 6 tests completed!")
