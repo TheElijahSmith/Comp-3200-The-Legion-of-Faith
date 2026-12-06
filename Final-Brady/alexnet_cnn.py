@@ -291,7 +291,185 @@ def cnn_forward(images, parameters):
     return probabilities, cache
 
 
-    
+
+
+
+# CNN backward Pass
+
+
+def cnn_backward(labels, probabilities, cache, parameters):
+
+    (
+        conv1_filters, conv1_biases,
+        conv2_filters, conv2_biases,
+        dense1_weights, dense1_biases,
+        dense2_weights, dense2_biases
+    ) = parameters
+
+    (
+        images,
+        conv1_output, relu1_output, pool1_indices,
+        pool1_output,
+        conv2_output, relu2_output, pool2_indices,
+        pool2_output, original_shape, flattened,
+        dense1_output, dense1_relu, logits
+    ) = cache
+
+    # Backward through softmax and cross-entropy
+    d_logits = softmax_cross_entropy_backward(
+        probabilities, labels
+    )
+
+    # Backward through the second dense layer
+    d_dense1_relu, d_dense2_weights, d_dense2_biases = dense_backward(
+        d_logits, dense1_relu, dense2_weights
+    )
+
+    # Backward through ReLU
+    d_dense1 = relu_backward(d_dense1_relu, dense1_output)
+
+    # Backward through the first dense layer
+    d_flattened, d_dense1_weights, d_dense1_biases = dense_backward(
+        d_dense1, flattened, dense1_weights
+    )
+
+    # Backward through flattening
+    d_pool2 = flatten_backward(d_flattened, original_shape)
+
+    # Backward through second max pooling
+    d_relu2 = maxpool_backward(
+        d_pool2, pool2_indices, relu2_output.shape
+    )
+
+    # Backward through second ReLU
+    d_conv2 = relu_backward(d_relu2, conv2_output)
+
+    # Backward through second convolution
+    d_pool1, d_conv2_filters, d_conv2_biases = conv_backward(
+        d_conv2, pool1_output, conv2_filters
+    )
+
+    # Backward through first max pooling
+    d_relu1 = maxpool_backward(
+        d_pool1, pool1_indices, relu1_output.shape
+    )
+
+    # Backward through first ReLU
+    d_conv1 = relu_backward(d_relu1, conv1_output)
+
+    # Backward through first convolution
+    d_images, d_conv1_filters, d_conv1_biases = conv_backward(
+        d_conv1, images, conv1_filters
+    )
+
+    # Collect all gradients
+    gradients = (
+        d_conv1_filters, d_conv1_biases,
+        d_conv2_filters, d_conv2_biases,
+        d_dense1_weights, d_dense1_biases,
+        d_dense2_weights, d_dense2_biases
+    )
+
+    return gradients
+
+
+
+def update_parameters(parameters, gradients, learning_rate):
+    for parameter, gradient in zip(parameters, gradients):
+        parameter -= learning_rate * gradient
+
+    return parameters
+
+
+
+# Training the CNN
+
+def train_model(X_train, y_train, parameters, epochs=3, batch_size=32, learning_rate=0.01):
+    for epoch in range(epochs):
+        indices = np.random.permutation(len(X_train))
+        total_loss = 0.0
+        total_images = 0
+
+        for start in range(0, len(X_train), batch_size):
+
+         batch_indices = indices[start:start + batch_size]
+         images = X_train[batch_indices]
+         labels = y_train[batch_indices]
+
+         probabilities, cache = cnn_forward(images, parameters)
+         loss = cross_entropy_loss(probabilities, labels)
+         gradients = cnn_backward(
+            labels, probabilities, cache, parameters
+         )
+         update_parameters(
+            parameters, gradients, learning_rate
+         )
+
+         total_loss += loss * len(images)
+         total_images += len(images)
+
+         average_loss = total_loss / total_images
+
+         print(
+            f"Epoch {epoch + 1}/{epochs} - "
+            f"Loss: {average_loss:.4f}"
+         )
+    return parameters
+
+def evaluate_model(X_test, y_test, parameters, batch_size=32):
+    predictions = []
+    for start in range(0, len(X_test), batch_size):
+        images =X_test[start:start + batch_size]
+        probabilities, cache = cnn_forward(images, parameters)
+        batch_predictions = np.argmax(probabilities, axis=1)
+        predictions.extend(batch_predictions)
+    predictions = np.array(predictions)
+
+    accuracy = np.mean(predictions == y_test) * 100
+
+    return accuracy, predictions
+
+
+
+
+# saving the trained CNN
+
+def save_model(parameters, filename="alexnet_model.npz"):
+
+    np.savez(
+        filename,
+        conv1_filters=parameters[0],
+        conv1_biases=parameters[1],
+        conv2_filters=parameters[2],
+        conv2_biases=parameters[3],
+        dense1_weights=parameters[4],
+        dense1_biases=parameters[5],
+        dense2_weights=parameters[6],
+        dense2_biases=parameters[7]
+    )
+
+    print(f"Model saved to {filename}")
+
+# loading a trained CNN
+
+def load_model(filename="alexnet_model.npz"):
+
+    saved_data = np.load(filename)
+
+    parameters = (
+        saved_data["conv1_filters"],
+        saved_data["conv1_biases"],
+        saved_data["conv2_filters"],
+        saved_data["conv2_biases"],
+        saved_data["dense1_weights"],
+        saved_data["dense1_biases"],
+        saved_data["dense2_weights"],
+        saved_data["dense2_biases"]
+    )
+
+    print(f"Model loaded from {filename}")
+
+    return parameters
 
 
 
@@ -536,3 +714,106 @@ print("Predicted digits:", predicted_digits)
 print("Actual digits:", y_train[:2])
 
 print("\nPart 6 tests completed!")
+
+# Testing CNN backward pass
+
+sample_images = X_train[:2]
+sample_labels = y_train[:2]
+
+predictions, cnn_cache = cnn_forward(
+    sample_images,
+    parameters
+)
+
+sample_loss = cross_entropy_loss(
+    predictions,
+    sample_labels
+)
+
+gradients = cnn_backward(
+    sample_labels,
+    predictions,
+    cnn_cache,
+    parameters
+)
+
+print("\nComplete CNN backward test:")
+print("Loss:", sample_loss)
+
+# Display the shape of every gradient
+parameter_names = [
+    "Conv1 filters",
+    "Conv1 biases",
+    "Conv2 filters",
+    "Conv2 biases",
+    "Dense1 weights",
+    "Dense1 biases",
+    "Dense2 weights",
+    "Dense2 biases"
+]
+
+for name, gradient in zip(parameter_names, gradients):
+    print(name, "gradient shape:", gradient.shape)
+
+print("\nPart 7 tests completed!")
+
+
+
+# Training the CNN
+
+print("\nStarting CNN training!")
+
+
+parameters = train_model(
+    X_train,
+    y_train,
+    parameters,
+    epochs=3,
+    batch_size=32,
+    learning_rate=0.01
+)
+
+print("\nTraining completed!")
+
+# Evaluate the trained network
+test_accuracy, test_predictions = evaluate_model(
+    X_test,
+    y_test,
+    parameters
+)
+
+print("\nFinal Results:")
+print(f"Test accuracy: {test_accuracy:.2f}%")
+
+# Display a few predictions
+print("\nSample predictions:")
+
+for i in range(10):
+    print(
+        f"Actual digit: {y_test[i]} | "
+        f"Predicted digit: {test_predictions[i]}"
+    )
+
+print("\nPart 8 completed!")
+
+
+# Save and load the CNN
+
+print("\nSaving trained model...")
+
+save_model(parameters)
+
+print("\nLoading trained model...")
+
+loaded_parameters = load_model()
+
+# Test the loaded model
+loaded_accuracy, loaded_predictions = evaluate_model(
+    X_test,
+    y_test,
+    loaded_parameters
+)
+
+print(f"Loaded model accuracy: {loaded_accuracy:.2f}%")
+
+print("\nPart 9 completed!")
